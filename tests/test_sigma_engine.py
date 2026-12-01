@@ -34,7 +34,7 @@ logsource:
     product: windows
 detection:
     selection:
-        Image|endswith: '\\\\powershell.exe'
+        Image|endswith: '\\powershell.exe'
         CommandLine|contains: 'Invoke-Expression'
     condition: selection
 level: high
@@ -92,9 +92,9 @@ logsource:
     category: process_creation
 detection:
     selection_a:
-        Image|endswith: '\\\\nc.exe'
+        Image|endswith: '\\nc.exe'
     selection_b:
-        Image|endswith: '\\\\ncat.exe'
+        Image|endswith: '\\ncat.exe'
     condition: 1 of selection_*
 level: high
 """
@@ -108,11 +108,11 @@ logsource:
     category: process_creation
 detection:
     selection:
-        Image|endswith: '\\\\powershell.exe'
+        Image|endswith: '\\powershell.exe'
     filter:
         Image|startswith:
-            - 'C:\\\\Windows\\\\System32\\\\'
-            - 'C:\\\\Windows\\\\SysWOW64\\\\'
+            - 'C:\\Windows\\System32\\'
+            - 'C:\\Windows\\SysWOW64\\'
     condition: selection and not filter
 level: medium
 """
@@ -154,7 +154,7 @@ logsource:
     category: process_creation
 detection:
     selection:
-        Image: 'c:\\\\bad.exe'
+        Image: 'c:\\bad.exe'
     condition: selection
 level: low
 """
@@ -262,14 +262,14 @@ class TestModifier:
 
 class TestMatchSelection:
     def test_dict_selection_all_match(self):
-        sel = {"Image|endswith": "\\\\powershell.exe", "CommandLine|contains": "Invoke-Expression"}
+        sel = {"Image|endswith": "\\powershell.exe", "CommandLine|contains": "Invoke-Expression"}
         record = {"Image": "C:\\Windows\\System32\\powershell.exe", "CommandLine": "IEX (Invoke-Expression) ..."}
         matched, evidence = _match_selection(sel, record)
         assert matched
         assert "Image" in evidence
 
     def test_dict_selection_partial_fail(self):
-        sel = {"Image|endswith": "\\\\powershell.exe", "CommandLine|contains": "mimikatz"}
+        sel = {"Image|endswith": "\\powershell.exe", "CommandLine|contains": "mimikatz"}
         record = {"Image": "C:\\Windows\\powershell.exe", "CommandLine": "Get-Process"}
         matched, _ = _match_selection(sel, record)
         assert not matched
