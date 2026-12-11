@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Deque, Dict, List, Optional, Tuple
 
-from overwatch.models import AlertTriage, RawAlert, Severity
+from overwatch.models import Severity
 
 logger = logging.getLogger(__name__)
 
