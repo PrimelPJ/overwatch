@@ -166,7 +166,7 @@ class HuntSession:
         self.hypotheses.append(hypothesis)
 
     def record_finding(self, ioc: IOC) -> None:
-        if not any(f.ioc_id == ioc.ioc_id for f in self.findings):
+        if not any(f.id == ioc.id for f in self.findings):
             self.findings.append(ioc)
 
     def finalize(self, notes: str = "") -> Dict[str, Any]:
@@ -257,10 +257,10 @@ class ThreatHunter:
 
         for tag in ioc.tags:
             for candidate in self._index_by_tag.get(tag, []):
-                if candidate.ioc_id != ioc.ioc_id:
+                if candidate.id != ioc.id:
                     s = _score(candidate)
                     if s > 0:
-                        cid = candidate.ioc_id
+                        cid = candidate.id
                         if cid not in related or related[cid][1] < s:
                             related[cid] = (candidate, s)
 
@@ -400,7 +400,7 @@ class ThreatHunter:
 
         # Build adjacency: two IOCs are linked if they share >= min_shared_tags tags
         # or any MITRE technique
-        parent: Dict[str, str] = {ioc.ioc_id: ioc.ioc_id for ioc in iocs}
+        parent: Dict[str, str] = {ioc.id: ioc.id for ioc in iocs}
 
         def find(x: str) -> str:
             while parent[x] != x:
@@ -413,7 +413,7 @@ class ThreatHunter:
             if ra != rb:
                 parent[rb] = ra
 
-        ioc_map = {ioc.ioc_id: ioc for ioc in iocs}
+        ioc_map = {ioc.id: ioc for ioc in iocs}
 
         # Compare pairwise — O(n^2) but acceptable for hunt-sized sets (<10k)
         ioc_list = list(iocs)
@@ -423,12 +423,12 @@ class ThreatHunter:
                 shared_tags = a.tags & b.tags
                 shared_techniques = set(a.mitre_techniques) & set(b.mitre_techniques)
                 if len(shared_tags) >= min_shared_tags or shared_techniques:
-                    union(a.ioc_id, b.ioc_id)
+                    union(a.id, b.id)
 
         # Collect clusters
         groups: Dict[str, List[IOC]] = defaultdict(list)
         for ioc in iocs:
-            groups[find(ioc.ioc_id)].append(ioc)
+            groups[find(ioc.id)].append(ioc)
 
         clusters: List[IOCCluster] = []
         for cluster_root, members in groups.items():
@@ -493,7 +493,7 @@ class ThreatHunter:
         if hypothesis.hunt_query is None:
             return []
         findings = self.execute_hunt(hypothesis.hunt_query)
-        hypothesis.evidence_ioc_ids = [ioc.ioc_id for ioc in findings]
+        hypothesis.evidence_ioc_ids = [ioc.id for ioc in findings]
         for ioc in findings:
             session.record_finding(ioc)
         return findings
