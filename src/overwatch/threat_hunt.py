@@ -205,6 +205,7 @@ class ThreatHunter:
         self._index_by_type: Dict[IOCType, List[IOC]] = defaultdict(list)
         self._index_by_source: Dict[str, List[IOC]] = defaultdict(list)
         self._index_by_tag: Dict[str, List[IOC]] = defaultdict(list)
+        self._index_by_technique: Dict[str, List[IOC]] = defaultdict(list)
         self._build_indexes()
 
     def _build_indexes(self) -> None:
@@ -213,6 +214,8 @@ class ThreatHunter:
             self._index_by_source[ioc.source].append(ioc)
             for tag in ioc.tags:
                 self._index_by_tag[tag].append(ioc)
+            for technique in ioc.mitre_techniques:
+                self._index_by_technique[technique].append(ioc)
 
     # ------------------------------------------------------------------
     # Query execution
@@ -240,8 +243,8 @@ class ThreatHunter:
 
     def find_related(self, ioc: IOC, max_results: int = 50) -> List[IOC]:
         """
-        Find IOCs related to the given indicator by shared tags,
-        MITRE techniques, or source.
+        Find IOCs related to the given indicator by shared tags or
+        MITRE techniques. A shared source only adds to the score.
         """
         related: Dict[str, Tuple[IOC, int]] = {}  # ioc_id -> (ioc, score)
 
@@ -255,14 +258,11 @@ class ThreatHunter:
                 score += 2
             return score
 
-        for tag in ioc.tags:
-            for candidate in self._index_by_tag.get(tag, []):
-                if candidate.id != ioc.id:
-                    s = _score(candidate)
-                    if s > 0:
-                        cid = candidate.id
-                        if cid not in related or related[cid][1] < s:
-                            related[cid] = (candidate, s)
+        candidates = [c for tag in ioc.tags for c in self._index_by_tag.get(tag, [])]
+        candidates += [c for t in ioc.mitre_techniques for c in self._index_by_technique.get(t, [])]
+        for candidate in candidates:
+            if candidate.id != ioc.id and candidate.id not in related:
+                related[candidate.id] = (candidate, _score(candidate))
 
         sorted_related = sorted(related.values(), key=lambda x: x[1], reverse=True)
         return [ioc for ioc, _ in sorted_related[:max_results]]
